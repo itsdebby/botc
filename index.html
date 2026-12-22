@@ -124,18 +124,36 @@ baron:{it:'Barone',en:'Baron',t:'M',ab:"Ci sono 2 Forestieri in più."},
 imp:{it:'Diavoletto',en:'Imp',t:'D',ab:"Ogni notte*, uccidi un giocatore. Se uccidi te, un Servitore diventa il Diavoletto."}
 };
 const IDS=Object.keys(C);
+const TRV={
+scapegoat:{it:'Capro Espiatorio',en:'Scapegoat',t:'V',auto:1,ab:"Se viene giustiziato un giocatore della tua squadra, potresti essere giustiziato tu al suo posto."},
+gunslinger:{it:'Pistolero',en:'Gunslinger',t:'V',auto:1,ab:"Ogni giorno, dopo il conteggio della prima votazione, puoi scegliere un giocatore che ha votato: muore."},
+beggar:{it:'Mendicante',en:'Beggar',t:'V',auto:1,ab:"Per votare devi avere un segnalino voto. Se un morto ti dà il suo, scopri la sua squadra. Sei sobrio e in salute."},
+bureaucrat:{it:'Burocrate',en:'Bureaucrat',t:'V',auto:1,ab:"Ogni notte scegli un giocatore (non te): domani il suo voto vale 3 voti."},
+thief:{it:'Ladro',en:'Thief',t:'V',auto:1,ab:"Ogni notte scegli un giocatore (non te): domani il suo voto conta in negativo."},
+butcher:{it:'Macellaio',en:'Butcher',t:'V',ab:"Ogni giorno, dopo la prima esecuzione, puoi nominare di nuovo."},
+bonecollector:{it:'Collezionista di Ossa',en:'Bone Collector',t:'V',ab:"Una volta per partita, di notte, scegli un morto: riacquista il potere fino al tramonto."},
+harlot:{it:'Cortigiana',en:'Harlot',t:'V',ab:"Ogni notte*, scegli un vivo: se accetta, scopri il suo personaggio, ma potreste morire entrambi."},
+barista:{it:'Barista',en:'Barista',t:'V',ab:"Ogni notte, fino al tramonto, un giocatore diventa sobrio e sano, oppure usa il potere due volte."},
+deviant:{it:'Deviante',en:'Deviant',t:'V',ab:"Se oggi sei stato divertente, non puoi essere esiliato."},
+apprentice:{it:'Apprendista',en:'Apprentice',t:'V',ab:"La prima notte ottieni il potere di un Cittadino (se buono) o di un Servitore (se malvagio)."},
+matron:{it:'Matrona',en:'Matron',t:'V',ab:"Nessuno lascia il posto per parlare in privato. Ogni giorno puoi far scambiare di posto fino a 3 coppie."},
+voudon:{it:'Voudon',en:'Voudon',t:'V',ab:"Solo tu e i morti potete votare, senza segnalino. Non serve la maggioranza del 50%."},
+judge:{it:'Giudice',en:'Judge',t:'V',ab:"Una volta per partita, se un altro ha nominato, puoi far passare o fallire per forza l'esecuzione."},
+bishop:{it:'Vescovo',en:'Bishop',t:'V',ab:"Solo il Narratore può nominare. Ogni giorno va nominato almeno 1 giocatore della squadra avversaria."}};
+Object.assign(C,TRV);
+const TRVIDS=Object.keys(TRV);
 const TYPE={T:'Cittadini',O:'Forestieri',M:'Servitori',D:'Demone'};
 const COUNTS={5:[3,0,1,1],6:[3,1,1,1],7:[5,0,1,1],8:[5,1,1,1],9:[5,2,1,1],10:[7,0,2,1],11:[7,1,2,1],12:[7,2,2,1],13:[9,0,3,1],14:[9,1,3,1],15:[9,2,3,1]};
 const PREF={T:['empath','chef','washerwoman','fortuneteller','monk','investigator','undertaker','soldier','librarian','ravenkeeper','slayer','virgin','mayor'],O:['recluse','butler','saint','drunk'],M:['poisoner','scarletwoman','spy','baron'],D:['imp']};
-const N1=['minioninfo','demoninfo','poisoner','spy','washerwoman','librarian','investigator','chef','empath','fortuneteller','butler'];
-const N2=['poisoner','monk','spy','scarletwoman','imp','ravenkeeper','undertaker','empath','fortuneteller','butler'];
-const SN={minioninfo:'Info Servitori',demoninfo:'Info Demone'};
+const N1=['bureaucrat','thief','travnote','minioninfo','demoninfo','poisoner','spy','washerwoman','librarian','investigator','chef','empath','fortuneteller','butler'];
+const N2=['bureaucrat','thief','travnote','poisoner','monk','spy','scarletwoman','imp','ravenkeeper','undertaker','empath','fortuneteller','butler'];
+const SN={minioninfo:'Info Servitori',demoninfo:'Info Demone',travnote:'Viaggiatori'};
 const KEY='botc-narratore-v1';
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const fresh=()=>({v:1,phase:'setup',ss:1,n:7,names:[],picked:[],drunkAs:'',mode:'random',manual:[],P:[],bluffs:[],herring:-1,night:0,day:0,steps:[],step:0,st:{},tdead:[],exec:null,swNew:false,noms:[],nomd:[],top:0,block:null,vote:null,log:[],winner:null,msg:'',votes:[],ann:'',auto:false,ready:[],dayEnd:0,reg:{},hostSeat:-1,execMsg:''});
+const fresh=()=>({v:1,phase:'setup',ss:1,n:7,names:[],picked:[],drunkAs:'',mode:'random',manual:[],P:[],bluffs:[],herring:-1,night:0,day:0,steps:[],step:0,st:{},tdead:[],exec:null,swNew:false,noms:[],nomd:[],top:0,block:null,vote:null,log:[],winner:null,msg:'',votes:[],ann:'',order:[],pend:[],exd:[],tx3:null,tneg:null,gunFirst:false,gunUsed:false,gunVoters:[],auto:false,ready:[],dayEnd:0,reg:{},hostSeat:-1,execMsg:''});
 let S=fresh();
 
 const nm=i=>esc(S.P[i]?.name||('Giocatore '+(i+1)));
@@ -169,7 +187,7 @@ async createGame(){put('secret',SECRET)},async joinOwner(){return true},
 async loadState(){return get('nstate')},saveState(o){try{localStorage.setItem(K('nstate'),JSON.stringify(o))}catch(e){}},
 setPub(o){put('pub',o)},setInbox(u,o){put('inbox/'+u,o)},
 onClaims(cb){let c=allClaims();cb(Object.assign({},c));subs.push((q,v)=>{if(q.startsWith('claims/')){const i=q.split('/')[1];if(v)c[i]=v;else delete c[i];cb(Object.assign({},c))}})},
-freeSeat(i){put('claims/'+i,null)},
+freeSeat(i){put('claims/'+i,null)},setClaim(i,v){put('claims/'+i,v)},
 onActs(cb){const seen=new Set(),h=(k,v)=>{if(v&&!seen.has(k)){seen.add(k);cb(k,v)}};keys('acts/').sort().forEach(k=>h(k.slice(5),get(k)));subs.push((q,v)=>{if(q.startsWith('acts/'))h(q.slice(5),v)})},
 delAct(k){try{localStorage.removeItem(K('acts/'+k))}catch(e){}},clearActs(){keys('acts/').forEach(k=>{try{localStorage.removeItem(K(k))}catch(e){}})},
 onPub(cb){watch('pub',cb)},onInbox(cb){watch('inbox/'+uid,cb)},
@@ -186,7 +204,7 @@ async joinOwner(){try{await ref('owners/'+uid).set({k:SECRET});return true}catch
 async loadState(){try{return J(await ref('nstate').get())}catch(e){return null}},
 saveState(o){ref('nstate').set(JSON.stringify(o))},
 setPub(o){ref('pub').set(JSON.stringify(o))},setInbox(u,o){ref('inbox/'+u).set(JSON.stringify(o))},
-onClaims(cb){ref('claims').on('value',s=>cb(s.val()||{}))},freeSeat(i){ref('claims/'+i).remove()},
+onClaims(cb){ref('claims').on('value',s=>cb(s.val()||{}))},freeSeat(i){ref('claims/'+i).remove()},setClaim(i,v){ref('claims/'+i).set(v)},
 onActs(cb){ref('acts').on('child_added',s=>cb(s.key,s.val()))},delAct(k){ref('acts/'+k).remove()},clearActs(){ref('acts').remove()},
 onPub(cb){ref('pub').on('value',s=>cb(J(s)))},onInbox(cb){ref('inbox/'+uid).on('value',s=>cb(J(s)))},
 async claim(i,name){const all=(await ref('claims').get()).val()||{};for(const k in all)if(all[k]&&all[k].uid===uid&&k!==String(i))await ref('claims/'+k).remove();const r=await ref('claims/'+i).transaction(c=>c&&c.uid!==uid?undefined:{uid,name});return r.committed},
@@ -199,26 +217,26 @@ const def=!S.names[i]||/^Giocatore \d+$/.test(S.names[i]);if(def){S.names[i]=nmv
 const dlab=()=>S.phase==='night'?'Notte '+S.night:S.phase==='day'?'Giorno '+S.day:S.phase==='dawn'?'Alba '+S.night:'';
 const dia=(i,x)=>{const p=S.P[i];if(!p)return;(p.diary=p.diary||[]).push({t:dlab(),x})};
 const shownRole=i=>S.P[i].role==='drunk'?S.drunkAs:S.P[i].role;
-const PICK={poisoner:[1,'Chi vuoi avvelenare stanotte?'],monk:[1,'Chi vuoi proteggere stanotte?'],butler:[1,'Chi scegli come padrone?'],imp:[1,'Chi vuoi uccidere stanotte?'],fortuneteller:[2,'Scegli due giocatori: uno dei due è il Demone?'],ravenkeeper:[1,'Sei morto stanotte. Di chi vuoi scoprire il personaggio?']};
+const PICK={bureaucrat:[1,'Di chi vuoi triplicare il voto domani?'],thief:[1,'Di chi vuoi rendere negativo il voto domani?'],poisoner:[1,'Chi vuoi avvelenare stanotte?'],monk:[1,'Chi vuoi proteggere stanotte?'],butler:[1,'Chi scegli come padrone?'],imp:[1,'Chi vuoi uccidere stanotte?'],fortuneteller:[2,'Scegli due giocatori: uno dei due è il Demone?'],ravenkeeper:[1,'Sei morto stanotte. Di chi vuoi scoprire il personaggio?']};
 const swIdx=()=>S.P.findIndex(p=>p.swDem);
 function stepActors(id){if(id==='scarletwoman'){const k=swIdx();return k<0?[]:[k]}if(id==='minioninfo'||id==='demoninfo')return actors(id);const a=actors(id);return a.length?[a[0]]:[]}
 const picked=id=>id==='fortuneteller'?(S.st.f1!==undefined&&S.st.f1!==''&&S.st.f2!==undefined&&S.st.f2!==''):(S.st.t1!==undefined&&S.st.t1!=='');
 function promptFor(id,i){const k=S.night+'|'+S.step;
 if(PICK[id]){if(picked(id))return{k,wait:true,title:'Scelta ricevuta. Aspetta il Narratore.'};
-return{k,step:id,n:PICK[id][0],title:PICK[id][1],opts:S.P.map((p,j)=>j).filter(j=>!((id==='monk'||id==='butler')&&j===i))}}
+return{k,step:id,n:PICK[id][0],title:PICK[id][1],opts:S.P.map((p,j)=>j).filter(j=>!(['monk','butler','bureaucrat','thief'].includes(id)&&j===i)&&!S.P[j].left)}}
 return{k,wait:true,title:'Il Narratore ti sta preparando un\'informazione…'}}
 function buildInbox(i){
 if(!S.P.length||S.phase==='setup')return{seat:i,wait:true};
 const p=S.P[i],r=shownRole(i);
-const o={seat:i,role:r,it:C[r].it,en:C[r].en,ab:C[r].ab,evil:p.evil,alive:p.alive,diary:p.diary||[],prompt:null,canSlay:S.phase==='day'&&p.alive&&r==='slayer'&&!p.used&&!S.vote};
+const o={seat:i,role:r,it:C[r].it,en:C[r].en,ab:C[r].ab,evil:p.evil,alive:p.alive,diary:p.diary||[],prompt:null,canSlay:S.phase==='day'&&p.alive&&r==='slayer'&&!p.used&&!S.vote,trav:!!p.trav,left:!!p.left,tokens:p.tokens||0,canGun:S.phase==='day'&&!S.vote&&p.role==='gunslinger'&&p.alive&&S.gunFirst&&!S.gunUsed?S.gunVoters:null,canGive:S.phase==='day'&&!p.alive&&p.ghost&&!p.left&&alive().some(j=>S.P[j].role==='beggar')};
 if(S.phase==='night'){const id=S.steps[S.step];if(stepActors(id).includes(i))o.prompt=promptFor(id,i)}
 return o}
 function buildPub(){
 const n=S.P.length||S.n;
-const seats=Array.from({length:n},(_,i)=>({name:S.P[i]?S.P[i].name:(S.names[i]||'Giocatore '+(i+1)),alive:S.P[i]?S.P[i].alive:true,ghost:S.P[i]?S.P[i].ghost:true,claimed:hasPhone(i)}));
+const seats=Array.from({length:n},(_,i)=>({name:S.P[i]?S.P[i].name:(S.names[i]||'Giocatore '+(i+1)),alive:S.P[i]?S.P[i].alive:true,ghost:S.P[i]?S.P[i].ghost:true,claimed:hasPhone(i),tr:S.P[i]&&S.P[i].trav?C[S.P[i].role].it:'',left:!!(S.P[i]&&S.P[i].left)}));
 const al=S.P.length?alive().length:n;
-return{phase:S.phase,night:S.night,day:S.day,dayStart:S.dayStart||0,seats,thr:Math.ceil(al/2),block:S.block,top:S.top,noms:S.noms||[],nomd:S.nomd||[],
-vote:S.vote?{nominee:S.vote.nominee,nominator:S.vote.nominator,order:S.vote.order,turn:S.vote.turn,yes:S.vote.yes,no:S.vote.no,dl:S.vote.dl||0}:null,
+return{phase:S.phase,night:S.night,day:S.day,dayStart:S.dayStart||0,seats,thr:Math.ceil(al/2),block:S.block,top:S.top,noms:S.noms||[],nomd:S.nomd||[],exd:S.exd||[],
+vote:S.vote?{nominee:S.vote.nominee,nominator:S.vote.nominator,order:S.vote.order,turn:S.vote.turn,yes:S.vote.yes,no:S.vote.no,dl:S.vote.dl||0,ex:!!S.vote.exile,tot:vtot(S.vote),thr:S.vote.exile?exThr():Math.ceil(alive().length/2)}:null,order:ring(),
 auto:!!S.auto,dayEnd:S.dayEnd||0,ready:S.ready||[],execMsg:S.phase==='night'?S.execMsg:'',votes:S.votes||[],deaths:S.phase==='dawn'||S.phase==='day'?S.tdead:[],ann:S.ann||'',winner:S.winner,why:S.why||'',
 reveal:S.phase==='end'?S.P.map(p=>({r:C[p.role].it,e:p.evil,d:p.role==='drunk'})):null}}
 const LAST={};
@@ -227,16 +245,23 @@ const pub=buildPub(),js=JSON.stringify(pub);if(LAST.pub!==js){LAST.pub=js;NET.se
 for(const k in CLAIMS){const c=CLAIMS[k];if(!c||+k>=(S.P.length||S.n))continue;const ib=buildInbox(+k),j=JSON.stringify(ib);if(LAST[c.uid]!==j){LAST[c.uid]=j;NET.setInbox(c.uid,ib)}}}
 let svT=null;
 function handleAct(key,a){
-NET.delAct(key);if(!a)return;const i=seatOf(a.uid);if(i<0||i>=S.P.length)return;
+NET.delAct(key);if(!a)return;
+if(a.type==='joinT'){if(seatOf(a.uid)>=0||!S.P.length||S.phase==='end'||S.phase==='setup'||S.phase==='lobby')return;const nmv=String(a.name||'Viaggiatore').slice(0,24),af=+a.after;
+if(S.auto){H.push(JSON.stringify(S));autoJoin(a.uid,nmv,af);render()}else{S.pend=(S.pend||[]).filter(x=>x.uid!==a.uid);S.pend.push({uid:a.uid,name:nmv,after:af});render()}return}
+const i=seatOf(a.uid);if(i<0||i>=S.P.length)return;
 H.push(JSON.stringify(S));if(H.length>60)H.shift();
 if(a.type==='pick'&&S.phase==='night'){const id=S.steps[S.step];if(a.k!==S.night+'|'+S.step||!PICK[id]||stepActors(id)[0]!==i||picked(id))return;
 const pk=(a.picks||[]).map(Number);if(pk.some(x=>!(x>=0&&x<S.P.length)))return;
 if(id==='fortuneteller'){if(pk.length<2||pk[0]===pk[1])return;S.st.f1=String(pk[0]);S.st.f2=String(pk[1]);S.st.ans=undefined;render();return}
 S.st.t1=String(pk[0]);S.st.role=undefined;
-if(['poisoner','monk','butler'].includes(id)){act();return}
+if(['poisoner','monk','butler','bureaucrat','thief'].includes(id)){act();return}
 if(id==='imp'){const t=pk[0],T=S.P[t];if(imp(i)||(t!==i&&!(T.alive&&T.role==='mayor'&&!imp(t)))){act();return}}
 render();return}
-if(a.type==='nom'&&S.phase==='day'&&!S.vote){const b=+a.target;if(!S.P[i].alive||S.noms.includes(i)||!(b>=0&&b<S.P.length)||S.nomd.includes(b))return;S.st.nA=String(i);S.st.nB=String(b);nominate();return}
+if(a.type==='nom'&&S.phase==='day'&&!S.vote){const b=+a.target;if(!(b>=0&&b<S.P.length)||S.P[b].trav||!S.P[i].alive||S.noms.includes(i)||!(b>=0&&b<S.P.length)||S.nomd.includes(b))return;S.st.nA=String(i);S.st.nB=String(b);nominate();return}
+if(a.type==='leave'){doLeave(i);render();return}
+if(a.type==='gun'&&S.phase==='day'&&!S.vote){gunShoot(i,+a.target);render();return}
+if(a.type==='give'&&S.phase==='day'){giveToken(i);render();return}
+if(a.type==='exile'&&S.phase==='day'&&!S.vote){const b=+a.target;if(!(b>=0&&b<S.P.length)||!S.P[b].trav||S.P[b].left)return;S.st.nA=String(i);S.st.nB=String(b);nominate();return}
 if(a.type==='ready'&&S.phase==='day'){if(S.P[i].alive){S.ready=S.ready||[];if(S.ready.includes(i))S.ready=S.ready.filter(x=>x!==i);else S.ready.push(i)}render();return}
 if(a.type==='vote'&&S.phase==='day'&&S.vote&&S.vote.order[S.vote.turn]===i){castVote(i,!!a.yes);return}
 if(a.type==='slay'&&S.phase==='day'&&!S.vote){const b=+a.target;if(!(b>=0&&b<S.P.length))return;S.st.sA=String(i);S.st.sB=String(b);slay();return}
@@ -249,8 +274,35 @@ h+='<p class="mut" style="margin:0">Link per i giocatori (mandalo su WhatsApp):<
 for(let i=0;i<n;i++){const c=CLAIMS[i];h+='<tr><td>'+(i+1)+'</td><td>'+esc(S.P[i]?S.P[i].name:(S.names[i]||'Giocatore '+(i+1)))+'</td><td>'+(c?'<span class="good">collegato</span>':'<span class="mut">senza telefono</span>')+'</td><td>'+(c?'<button class="sm" data-free="'+i+'">Libera</button>':'')+'</td></tr>'}
 $('phones').innerHTML=h+'</tbody></table>';
 }
-function openVote(A,B){const n=S.P.length,order=[];for(let k=1;k<=n;k++)order.push((B+k)%n);S.vote={nominator:A,nominee:B,order,turn:0,yes:[],no:[]};return advanceVote()}
-const canVote=i=>S.P[i].alive||S.P[i].ghost;
+
+/* ---------- VIAGGIATORI ---------- */
+function acceptJoin(uid,name,after,role,ev){
+const i=S.P.length;S.P.push({name:String(name||'Viaggiatore').slice(0,24),role,evil:!!ev,trav:true,alive:true,ghost:true,poisoned:false,prot:false,master:false,used:false,tokens:0,diary:[]});
+const R=ring().slice(0,i);const pos=R.indexOf(+after);R.splice(pos<0?R.length:pos+1,0,i);S.order=R;
+if(uid){CLAIMS[i]={uid,name};NET.setClaim(i,{uid,name})}
+S.pend=(S.pend||[]).filter(x=>x.uid!==uid);
+dia(i,'Sei entrato come Viaggiatore: '+C[role].it+'. La tua squadra è '+(ev?'malvagia':'buona')+'.');
+if(ev){const d=alive().find(j=>S.P[j].role==='imp');if(d!==undefined)dia(i,'Il Demone è '+S.P[d].name+'.')}
+S.ann=S.P[i].name+' entra come Viaggiatore: '+C[role].it+'.';log(S.P[i].name+' entra come Viaggiatore ('+C[role].it+', '+(ev?'malvagio':'buono')+')')}
+function autoJoin(uid,name,after){const used=S.P.map(p=>p.role);const pool=TRVIDS.filter(x=>C[x].auto&&!used.includes(x));if(!pool.length)return;
+const evN=S.P.filter(p=>p.evil&&p.alive).length;acceptJoin(uid,name,after,rnd(pool),Math.random()<(evN<=1?.4:.25))}
+function doLeave(i){const p=S.P[i];if(!p||p.left)return;
+if(S.vote&&S.vote.order[S.vote.turn]===i){S.vote.no.push(i);S.vote.turn++}
+if(p.trav){p.alive=false;p.left=true;log(p.name+' (Viaggiatore) lascia la partita');S.ann=p.name+' ha lasciato la partita.'}
+else{if(p.role==='imp'&&p.alive){const m=alive().filter(j=>j!==i&&C[S.P[j].role].t==='M'),nw=m.find(j=>S.P[j].role==='scarletwoman')??m[0];if(nw!==undefined){S.P[nw].role='imp';dia(nw,'Il Diavoletto ha lasciato la partita: ora sei tu il Diavoletto.');log(S.P[nw].name+' diventa il Diavoletto')}}
+p.left=true;S.ann=p.name+' ha lasciato la partita.';if(p.alive)kill(i,'ha lasciato la partita');else log(p.name+' lascia la partita')}
+S.ready=(S.ready||[]).filter(x=>x!==i);checkWin();if(S.vote)advanceVote()}
+function gunShoot(i,t){const g=S.P[i];if(!g||g.role!=='gunslinger'||!g.alive||!S.gunFirst||S.gunUsed||!S.gunVoters.includes(t))return;S.gunUsed=true;
+if(imp(i)){S.ann=g.name+' (Pistolero) spara a '+S.P[t].name+': non succede niente.';log(S.ann);return}
+S.ann=g.name+' (Pistolero) spara a '+S.P[t].name+'.';log(S.ann);dia(i,'Hai sparato a '+S.P[t].name+'.');kill(t,'colpito dal Pistolero');checkWin()}
+function giveToken(i){const p=S.P[i],b=alive().find(j=>S.P[j].role==='beggar');if(!p||p.alive||!p.ghost||b===undefined)return;
+p.ghost=false;S.P[b].tokens=(S.P[b].tokens||0)+1;dia(b,p.name+' ti ha dato il suo voto: è '+(p.evil?'malvagio':'buono')+'.');dia(i,'Hai dato il tuo voto al Mendicante.');log(p.name+' dà il suo voto al Mendicante')}
+
+function openVote(A,B,ex){const R=ring(),n=R.length,pos=R.indexOf(B),order=[];for(let k=1;k<=n;k++)order.push(R[(pos+k)%n]);S.vote={nominator:A,nominee:B,order,turn:0,yes:[],no:[],exile:!!ex};return advanceVote()}
+const canVote=i=>{const p=S.P[i];if(p.left)return false;if(S.vote&&S.vote.exile)return true;if(p.role==='beggar'&&p.alive)return (p.tokens||0)>0;return p.alive||p.ghost};
+const wt=i=>i===S.tx3?3:i===S.tneg?-1:1;
+const vtot=v=>v.yes.reduce((a,i)=>a+wt(i),0);
+const exThr=()=>Math.ceil(S.P.filter(p=>!p.left).length/2);
 function advanceVote(){const v=S.vote;while(v.turn<v.order.length&&!canVote(v.order[v.turn]))v.turn++;if(v.turn>=v.order.length){confirmVote();return true}v.dl=(S.auto||hasPhone(v.order[v.turn]))?Date.now()+5000:0;return false}
 function castVote(i,yes){const v=S.vote;if(!v||v.order[v.turn]!==i)return;(yes?v.yes:v.no).push(i);v.turn++;if(!advanceVote())render()}
 
@@ -258,10 +310,10 @@ function render(){
 const ph={lobby:'Sala d\'attesa',setup:'Preparazione',night:'Notte '+S.night,dawn:'Alba',day:'Giorno '+S.day,end:'Fine partita'}[S.phase];
 $('phase').textContent=ph;
 $('bUndo').disabled=!H.length;$('bUndo').style.opacity=H.length?1:.4;
-const hide=S.auto&&S.phase!=='setup'&&S.phase!=='lobby';
+const hide=S.auto&&S.phase!=='setup'&&S.phase!=='lobby';const TV=hide?'':vTrav();
 if(hide){enterPlayer();$('main').innerHTML='';$('grim').innerHTML='';$('log').innerHTML=''}
 else{const v={lobby:vLobby,setup:vSetup,night:vNight,dawn:vDawn,day:vDay,end:vEnd}[S.phase];
-$('main').innerHTML=v();
+$('main').innerHTML=TV+v();
 vGrim();
 $('log').innerHTML=S.log.map(l=>'<li>'+esc(l)+'</li>').join('');
 $('log').scrollTop=1e6;}
@@ -334,12 +386,13 @@ return S.P.map((p,i)=>i).filter(i=>{const p=S.P[i];const is=p.role===id||(p.role
 function applies(id){
 if(id==='minioninfo'||id==='demoninfo')return S.n>=7&&actors(id).length>0;
 if(id==='scarletwoman')return S.swNew;
+if(id==='travnote')return !S.auto&&S.P.some(p=>p.trav&&p.alive&&!C[p.role].auto);
 if(id==='undertaker')return S.exec!==null&&actors(id).length>0;
 return actors(id).length>0;
 }
 function startNight(){
 S.execMsg=S.exec!==null&&S.P[S.exec]?S.P[S.exec].name+' è stato giustiziato.':'';S.phase='night';S.night++;S.tdead=[];S.st={};S.ann='';
-S.P.forEach(p=>{p.poisoned=false;p.prot=false});
+S.P.forEach(p=>{p.poisoned=false;p.prot=false});S.tx3=null;S.tneg=null;
 if(!actors('butler').length)S.P.forEach(p=>p.master=false);
 S.steps=S.night===1?N1:N2;S.step=-1;log('inizia la notte');nextStep();
 }
@@ -350,12 +403,15 @@ if(S.step>=S.steps.length){S.phase='dawn';checkWin()}
 }
 const who=i=>'<b>'+nm(i)+'</b> ('+(S.P[i].role==='drunk'?C[S.drunkAs].it+', in realtà Ubriacone':C[S.P[i].role].it)+')';
 const impNote=i=>imp(i)?'<div class="note">'+nm(i)+' è '+(S.P[i].role==='drunk'?'l\'Ubriacone':'avvelenato')+': il potere non funziona. Puoi dargli un\'informazione falsa.</div>':'';
-function neighbours(i){const n=S.P.length,r=[];for(let d of[-1,1]){let j=i;for(let k=0;k<n;k++){j=(j+d+n)%n;if(j===i)break;if(S.P[j].alive){r.push(j);break}}}return r}
+function ring(){const o=S.order;return o&&o.length===S.P.length?o:S.P.map((p,i)=>i)}
+const aliveNT=()=>alive().filter(i=>!S.P[i].trav);
+function neighbours(i){const R=ring(),n=R.length,pos=R.indexOf(i),r=[];for(let d of[-1,1]){let k=pos;for(let s2=0;s2<n;s2++){k=(k+d+n)%n;const j=R[k];if(j===i)break;if(S.P[j].alive){r.push(j);break}}}return r}
+function evilPairs(f){const R=ring(),n=R.length;let c=0;for(let k=0;k<n;k++)if(f(R[k])&&f(R[(k+1)%n]))c++;return c}
 const tv=v=>v?' <span class="tag prot">vera</span>':' <span class="tag avv">falsa</span>';
 const roleOpts=(list,sel)=>list.map(x=>'<option value="'+x+'"'+(sel===x?' selected':'')+'>'+C[x].it+'</option>').join('');
 const numOpts=(max,sel)=>Array.from({length:max+1},(_,k)=>'<option'+(k===sel?' selected':'')+'>'+k+'</option>').join('');
 const pairTrue=(t,s)=>s.none?!S.P.some((p,i)=>i!==actors(S.steps[S.step])[0]&&C[p.role].t===t):s.pair.some(i=>S.P[i].role===s.role);
-const chefTrue=()=>{let c=0;const n=S.P.length;for(let i=0;i<n;i++)if(evil(i)&&evil((i+1)%n))c++;return c};
+const chefTrue=()=>evilPairs(evil);
 const ftTrue=()=>[+S.st.f1,+S.st.f2].some(i=>S.P[i].role==='imp'||i===S.herring);
 function fakeInfo(){
 const id=S.steps[S.step],a=actors(id)[0];
@@ -380,8 +436,9 @@ h+='<h2>'+(SN[id]||C[id].it)+'</h2>';
 let body='',btn='Fatto, avanti';
 if(id==='minioninfo'){const d=actors('demoninfo')[0];body='<p>Sveglia '+A.map(nm).join(', ')+'.'+(A.length>1?' Si guardano tra loro.':'')+'</p><div class="say">Mostra la carta «Questo è il Demone» e indica <b>'+nm(d)+'</b>.</div>'}
 else if(id==='demoninfo'){const m=actors('minioninfo');body='<p>Sveglia <b>'+nm(a)+'</b>.</p><div class="say">Carta «Questi sono i tuoi Servitori»: indica <b>'+m.map(nm).join(', ')+'</b>.</div><div class="say">Carta «Questi personaggi non sono in gioco»: mostra <b>'+S.bluffs.map(x=>C[x].it).join(', ')+'</b>.</div>'}
-else if(id==='poisoner'||id==='monk'||id==='butler'){
-const lab={poisoner:'Chi avvelena?',monk:'Chi protegge?',butler:'Chi sceglie come padrone?'}[id];
+else if(id==='travnote'){body='<p>Viaggiatori da gestire a mano stanotte, se il loro potere lo prevede:</p>'+S.P.map((p,i)=>p.trav&&p.alive&&!C[p.role].auto?'<div class="say"><b>'+nm(i)+'</b> ('+C[p.role].it+'): '+esc(C[p.role].ab)+'</div>':'').join('')}
+else if(['poisoner','monk','butler','bureaucrat','thief'].includes(id)){
+const lab={poisoner:'Chi avvelena?',monk:'Chi protegge?',butler:'Chi sceglie come padrone?',bureaucrat:'Di chi triplica il voto?',thief:'Di chi rende negativo il voto?'}[id];
 const list=S.P.map((p,i)=>i).filter(i=>id==='poisoner'||i!==a);
 body='<p>Sveglia '+who(a)+'.</p>'+(id==='monk'||id==='butler'?impNote(a):'')+'<label>'+lab+'<select id="t1">'+opts(list,S.st.t1,'— indica —')+'</select></label>';
 }
@@ -428,7 +485,7 @@ return h;
 }
 function kill(i,why){
 if(!S.P[i].alive)return;
-const before=alive().length;
+const before=aliveNT().length;
 S.P[i].alive=false;
 if(S.phase==='night')S.tdead.push(i);
 if(S.P[i].role==='poisoner')S.P.forEach(p=>p.poisoned=false);
@@ -442,7 +499,7 @@ if(sw!==undefined&&before>=5){S.P[sw].role='imp';S.P[sw].swDem=true;S.swNew=true
 }
 function act(){
 const id=S.steps[S.step],a=id==='scarletwoman'?swIdx():actors(id)[0],t=S.st.t1===undefined||S.st.t1===''?null:+S.st.t1;
-const need=['poisoner','monk','butler','imp','ravenkeeper'];
+const need=['poisoner','monk','butler','imp','ravenkeeper','bureaucrat','thief'];
 if(need.includes(id)&&t===null){S.msg='';alertIn('Scegli prima un giocatore.');return}
 if(id==='fortuneteller'&&(S.st.f1===undefined||S.st.f1===''||S.st.f2===undefined||S.st.f2==='')){alertIn('Scegli i due giocatori.');return}
 const PN=i=>S.P[i].name;
@@ -456,6 +513,8 @@ if(id==='fortuneteller')dia(a,PN(+S.st.f1)+' e '+PN(+S.st.f2)+': '+(S.st.ans==='
 if(id==='ravenkeeper')dia(a,PN(t)+' è: '+C[S.st.role||S.P[t].role].it+'.');
 if(id==='undertaker')dia(a,'Il giustiziato di oggi, '+PN(S.exec)+', era: '+C[S.st.role||S.P[S.exec].role].it+'.');
 if(id==='scarletwoman')dia(a,'Il Demone è morto: ora sei tu il Diavoletto. Da stanotte scegli chi uccidere.');
+if(id==='bureaucrat'){if(!imp(a))S.tx3=t;dia(a,'Domani il voto di '+PN(t)+' vale 3.');log(PN(a)+' (Burocrate) sceglie '+PN(t))}
+if(id==='thief'){if(!imp(a))S.tneg=t;dia(a,'Domani il voto di '+PN(t)+' conta in negativo.');log(PN(a)+' (Ladro) sceglie '+PN(t))}
 if(id==='poisoner')dia(a,'Hai avvelenato '+PN(t)+'.');
 if(id==='monk')dia(a,'Hai protetto '+PN(t)+'.');
 if(id==='butler')dia(a,'Il tuo padrone è '+PN(t)+'.');
@@ -488,28 +547,41 @@ let h='<h2>Alba</h2><p>Fai aprire gli occhi a tutti.</p>';
 h+=S.tdead.length?'<div class="say">Stanotte è morto: <b>'+S.tdead.map(nm).join(', ')+'</b>. Metti il sudario sul suo segnalino vita e dagli un segnalino voto.</div>':'<div class="say">Stanotte <b>non è morto nessuno</b>.</div>';
 return h+'<p class="row"><button class="pri" data-a="startDay">Inizia il giorno</button></p>';
 }
-function startDay(){S.ann='';S.ready=[];S.dayStart=Date.now();S.dayEnd=0;S.phase='day';S.day=S.night;S.exec=null;S.noms=[];S.nomd=[];S.top=0;S.block=null;S.vote=null;S.st={};S.dayEnd=Date.now()+dayLen();log('inizia il giorno')}
+function startDay(){S.ann='';S.ready=[];S.exd=[];S.gunFirst=false;S.gunUsed=false;S.gunVoters=[];S.dayStart=Date.now();S.dayEnd=0;S.phase='day';S.day=S.night;S.exec=null;S.noms=[];S.nomd=[];S.top=0;S.block=null;S.vote=null;S.st={};S.dayEnd=Date.now()+dayLen();log('inizia il giorno')}
+
+function vTrav(){if(S.auto||!S.P.length||S.phase==='end')return'';let h='';
+(S.pend||[]).forEach((x,k)=>{h+='<div class="note"><b>'+esc(x.name)+'</b> vuole entrare come Viaggiatore (dopo '+nm(x.after)+'). <div class="grid2" style="margin-top:6px"><select id="pr'+k+'">'+roleOpts(TRVIDS.filter(t=>!S.P.some(p=>p.role===t)),'')+'</select><select id="pe'+k+'"><option value="0">Buono</option><option value="1">Malvagio</option></select></div><p class="row"><button class="sm pri" data-acc="'+k+'">Accetta</button><button class="sm" data-rej="'+k+'">Rifiuta</button></p></div>'});
+h+='<details style="margin-bottom:10px"><summary>Aggiungi un Viaggiatore senza telefono / fai uscire un giocatore</summary><div class="grid2" style="margin-top:8px"><input type="text" id="tvN" placeholder="Nome"><select id="tvA">'+opts(ring(),'','Si siede dopo…')+'</select><select id="tvR">'+roleOpts(TRVIDS.filter(t=>!S.P.some(p=>p.role===t)),'')+'</select><select id="tvE"><option value="0">Buono</option><option value="1">Malvagio</option></select></div><p class="row"><button class="sm" data-a="addTrav">Aggiungi Viaggiatore</button></p><div class="grid2"><select id="lvP">'+opts(S.P.map((p,i)=>i).filter(i=>!S.P[i].left),'','Chi esce dalla partita…')+'</select></div><p class="row"><button class="sm" data-a="leaveP">Fai uscire</button></p></details>';
+return h}
+
 function vDay(){
 const al=alive(),thr=Math.ceil(al.length/2);
 let h='<div class="row" style="justify-content:space-between"><h2 style="margin:0">Giorno '+S.day+'</h2><span class="tot" id="clock" title="Da quanto dura il giorno">0:00</span></div><p class="mut">Vivi: '+al.length+' · per il patibolo servono almeno <b>'+thr+'</b> voti.</p>';
 h+='<div class="say">Sul patibolo: '+(S.block!==null?'<b>'+nm(S.block)+'</b> con '+S.top+' voti':'nessuno'+(S.top?' (pareggio a '+S.top+')':''))+'</div>';
 if(S.vote){const v=S.vote,cur=v.order[v.turn];
-h+='<h3>Votazione su '+nm(v.nominee)+' <span class="mut" style="font-size:15px">(nomina '+nm(v.nominator)+')</span></h3><p class="row"><span class="tot">'+v.yes.length+' / '+thr+'</span></p><div class="vlist">';
+h+='<h3>'+(v.exile?'Esilio di ':'Votazione su ')+nm(v.nominee)+' <span class="mut" style="font-size:15px">(nomina '+nm(v.nominator)+')</span></h3><p class="row"><span class="tot">'+vtot(v)+' / '+(v.exile?exThr():thr)+'</span>'+(v.exile?' <span class="tag">esilio: votano tutti</span>':'')+'</p><div class="vlist">';
 v.order.forEach((i,k)=>{const p=S.P[i],st=v.yes.includes(i)?'<span class="v-yes">alza la mano</span>':v.no.includes(i)?'<span class="v-no">non vota</span>':!canVote(i)&&k<v.turn?'<span class="v-no">non può votare</span>':k===v.turn?'<b>tocca a lui</b>':'<span class="mut">in attesa</span>';
 h+='<div class="vote'+(k===v.turn?' turn':'')+'"><span style="flex:1">'+nm(i)+(p.alive?'':' <span class="mut">(morto'+(p.ghost?', voto fantasma':'')+')</span>')+(p.role==='butler'?' <span class="tag padr">Maggiordomo</span>':'')+(p.master?' <span class="tag padr">padrone</span>':'')+(hasPhone(i)?'':' <span class="tag">senza telefono</span>')+'</span>'+st+'</div>'});
 h+='</div><p class="row" style="margin-top:12px">'+(cur!==undefined?'<span>Turno di <b>'+nm(cur)+'</b>:</span><button class="pri" data-a="vYes">Alza la mano</button><button data-a="vNo">Non vota</button>':'')+'<button data-a="cancelVote">Annulla votazione</button></p>';
 return h}
-const canNom=al.filter(i=>!S.noms.includes(i)),canBe=S.P.map((p,i)=>i).filter(i=>!S.nomd.includes(i));
+const canNom=al.filter(i=>!S.noms.includes(i)),canBe=S.P.map((p,i)=>i).filter(i=>!S.nomd.includes(i)&&!S.P[i].trav);
+const trs=S.P.map((p,i)=>i).filter(i=>S.P[i].trav&&!S.P[i].left&&S.P[i].alive&&!S.exd.includes(i));
+if(trs.length)h+='<h3>Esilio di un Viaggiatore</h3><p class="mut">Può chiederlo chiunque, anche un morto. Votano tutti; servono '+exThr()+' voti.</p><div class="grid2"><label>Chi lo chiede<select id="eA">'+opts(S.P.map((p,i)=>i).filter(i=>!S.P[i].left),S.st.eA,'—')+'</select></label><label>Viaggiatore<select id="eB">'+opts(trs,S.st.eB,'—')+'</select></label></div><p class="row" style="margin-top:10px"><button data-a="exile">Apri la votazione di esilio</button></p>';
+const gs=alive().find(i=>S.P[i].role==='gunslinger');if(gs!==undefined&&S.gunFirst&&!S.gunUsed&&!hasPhone(gs))h+='<h3>Pistolero</h3><div class="grid2"><select id="gB">'+opts(S.gunVoters,S.st.gB,'— chi ha votato —')+'</select></div><p class="row"><button data-a="gun">Spara</button></p>';
+const bg=alive().find(i=>S.P[i].role==='beggar');if(bg!==undefined){const dd=S.P.map((p,i)=>i).filter(i=>!S.P[i].alive&&S.P[i].ghost&&!S.P[i].left);if(dd.length)h+='<h3>Mendicante <span class="mut" style="font-size:14px">(segnalini: '+(S.P[bg].tokens||0)+')</span></h3><div class="grid2"><select id="kB">'+opts(dd,S.st.kB,'— un morto gli dà il voto —')+'</select></div><p class="row"><button data-a="give">Dai il voto</button></p>'}
 h+='<h3>Nuova nomination</h3><div class="grid2"><label>Chi nomina<select id="nA">'+opts(canNom,S.st.nA,'—')+'</select></label><label>Chi è nominato<select id="nB">'+opts(canBe,S.st.nB,'—')+'</select></label></div><p class="row" style="margin-top:10px"><button data-a="nominate">Apri la votazione</button></p>';
 h+='<h3 style="margin-top:16px">Esiti delle votazioni di oggi</h3>'+((S.votes||[]).filter(x=>x.day===S.day).map(x=>'<p style="margin:4px 0">'+nm(x.a)+' → '+nm(x.b)+': '+(x.virgin?'Vergine!':x.c+' voti ('+esc(x.res)+')')+'</p>').join('')||'<p class="mut">Nessuna votazione.</p>');
 {h+='<h3 style="margin-top:16px">Cacciademoni</h3><p class="mut">Se qualcuno dice di essere il Cacciademoni e spara.</p><div class="grid2"><label>Chi spara<select id="sA">'+opts(al,S.st.sA,'—')+'</select></label><label>Bersaglio<select id="sB">'+opts(al,S.st.sB,'—')+'</select></label></div><p class="row" style="margin-top:10px"><button data-a="slay">Risolvi</button></p>'}
 h+=S.msg?'<div class="note">'+esc(S.msg)+'</div>':'';
+{const sg=S.block!==null?scapeFor(S.block):undefined;if(sg!==undefined)h+='<label class="pick" style="margin-top:12px"><input type="checkbox" id="scape"'+(S.st.scape==='1'?' checked':'')+'><span><b>Capro Espiatorio</b><small>Giustizia '+nm(sg)+' al posto di '+nm(S.block)+'.</small></span></label>'}
 h+='<p class="row" style="margin-top:18px"><button class="pri" data-a="endDay">Fine giornata'+(S.block!==null?': giustizia '+nm(S.block):'')+'</button></p>';
 return h;
 }
 function nominate(){
 const a=S.st.nA,b=S.st.nB;if(a===undefined||a===''||b===undefined||b===''){S.msg='Scegli chi nomina e chi è nominato.';render();return}
-const A=+a,B=+b;S.noms.push(A);S.nomd.push(B);S.msg='';log(S.P[A].name+' nomina '+S.P[B].name);
+const A=+a,B=+b;S.msg='';
+if(S.P[B].trav){if(S.exd.includes(B)){S.msg='Oggi è già stato chiesto il suo esilio.';render();return}S.exd.push(B);log(S.P[A].name+' chiede l\'esilio di '+S.P[B].name);S.st={};if(!openVote(A,B,true))render();return}
+S.noms.push(A);S.nomd.push(B);log(S.P[A].name+' nomina '+S.P[B].name);
 const V=S.P[B];
 if(V.role==='virgin'&&!V.used){V.used=true;
 if(!imp(B)&&C[S.P[A].role].t==='T'){log('Vergine: '+S.P[A].name+' è un Cittadino ed è giustiziato subito');S.ann=S.P[A].name+' ha nominato la Vergine ed è stato giustiziato subito.';S.votes.push({day:S.day,a:A,b:B,virgin:true});execute(A);if(S.phase!=='end')startNight();S.st={};render();return}}
@@ -517,8 +589,13 @@ S.st={};if(!openVote(A,B))render();
 }
 function confirmVote(){
 if(S.auto&&S.vote){const v=S.vote;S.P.forEach((p,i)=>{if(p.role==='butler'&&!imp(i)&&v.yes.includes(i)){const m=S.P.findIndex(q=>q.master);if(m<0||!v.yes.includes(m))v.yes=v.yes.filter(x=>x!==i)}})}
-const v=S.vote,thr=Math.ceil(alive().length/2),c=v.yes.length;
-v.yes.forEach(i=>{if(!S.P[i].alive)S.P[i].ghost=false});
+if(S.vote.exile){const v=S.vote,thr=exThr(),c=vtot(v),T=S.P[v.nominee];const ok=c>=thr;
+log('esilio di '+T.name+': '+c+' voti su '+thr);S.votes.push({day:S.day,a:v.nominator,b:v.nominee,yes:v.yes.slice(),c,thr,ex:true,res:ok?'esiliato':'non esiliato'});
+if(!S.gunFirst){S.gunFirst=true;S.gunVoters=v.yes.slice()}
+S.vote=null;if(ok){S.ann=T.name+' è stato esiliato.';kill(v.nominee,'esiliato');checkWin()}render();return}
+const v=S.vote,thr=Math.ceil(alive().length/2),c=vtot(v);
+v.yes.forEach(i=>{const p=S.P[i];if(p.role==='beggar'&&p.alive)p.tokens=Math.max(0,(p.tokens||0)-1);else if(!p.alive)p.ghost=false});
+if(!S.gunFirst){S.gunFirst=true;S.gunVoters=v.yes.slice()}
 const prevB=S.block,prevT=S.top;
 log('voti per '+S.P[v.nominee].name+': '+c);
 if(c>=thr){if(c>S.top){S.top=c;S.block=v.nominee}else if(c===S.top)S.block=null}
@@ -532,9 +609,10 @@ if(S.P[i].alive&&S.P[i].role==='saint'&&!imp(i)){S.P[i].alive=false;win('evil','
 kill(i,'giustiziato');
 checkWin();
 }
+function scapeFor(b){const sg=alive().find(i=>S.P[i].role==='scapegoat'&&i!==b&&!imp(i)&&S.P[i].evil===S.P[b].evil);return sg}
 function endDay(){
-if(S.block!==null)execute(S.block);
-else{log('nessuna esecuzione');const al=alive();const m=al.find(i=>S.P[i].role==='mayor'&&!imp(i));if(al.length===3&&m!==undefined){win('good','Restano in 3 con il Sindaco e nessuno è stato giustiziato.');render();return}}
+if(S.block!==null){let b=S.block;const sg=scapeFor(b);if(sg!==undefined&&(S.auto?Math.random()<.5:S.st.scape==='1')){log(S.P[sg].name+' (Capro Espiatorio) è giustiziato al posto di '+S.P[b].name);S.ann=S.P[sg].name+' è stato giustiziato al posto di '+S.P[b].name+'.';b=sg}execute(b)}
+else{log('nessuna esecuzione');const al=aliveNT();const m=al.find(i=>S.P[i].role==='mayor'&&!imp(i));if(al.length===3&&m!==undefined){win('good','Restano in 3 con il Sindaco e nessuno è stato giustiziato.');render();return}}
 if(S.phase!=='end')startNight();render();
 }
 function slay(){
@@ -550,7 +628,7 @@ function win(t,why){S.winner=t;S.why=why;S.phase='end';log('vincono i '+(t==='go
 function checkWin(){
 if(S.phase==='end')return;
 if(!alive().some(i=>S.P[i].role==='imp')){win('good','Il Demone è morto.');return}
-if(alive().length<=2)win('evil','Sono rimasti vivi solo 2 giocatori.');
+if(aliveNT().length<=2)win('evil','Sono rimasti vivi solo 2 giocatori.');
 }
 function vEnd(){return '<div class="win '+(S.winner==='good'?'good':'evil')+'">Vincono i '+(S.winner==='good'?'buoni':'malvagi')+'</div><p style="text-align:center">'+esc(S.why||'')+'</p><p class="mut" style="text-align:center">Mostra a tutti il Grimorio qui a fianco.</p>'}
 
@@ -558,8 +636,8 @@ function vEnd(){return '<div class="win '+(S.winner==='good'?'good':'evil')+'">V
 function vGrim(){
 if(!S.P.length){$('grim').innerHTML='<h2>Grimorio</h2><p class="mut">Compare dopo l\'assegnazione dei personaggi.</p>';return}
 let h='<h2>Grimorio</h2><table><thead><tr><th>N°</th><th>Giocatore</th><th>Personaggio</th><th>Stato</th><th></th></tr></thead><tbody>';
-S.P.forEach((p,i)=>{
-const tags=(p.poisoned?'<span class="tag avv">AVV</span>':'')+(p.prot?'<span class="tag prot">PROT</span>':'')+(p.master?'<span class="tag padr">PADR</span>':'')+(p.role==='drunk'?'<span class="tag ub">crede '+C[S.drunkAs].it+'</span>':'')+(i===S.herring?'<span class="tag">Esca</span>':'')+(p.used?'<span class="tag">usato</span>':'')+(!p.alive?(p.ghost?'<span class="tag vote">voto</span>':'<span class="tag">voto usato</span>'):'');
+ring().forEach(i=>{const p=S.P[i];
+const tags=(p.poisoned?'<span class="tag avv">AVV</span>':'')+(p.prot?'<span class="tag prot">PROT</span>':'')+(p.master?'<span class="tag padr">PADR</span>':'')+(p.role==='drunk'?'<span class="tag ub">crede '+C[S.drunkAs].it+'</span>':'')+(i===S.herring?'<span class="tag">Esca</span>':'')+(p.used?'<span class="tag">usato</span>':'')+(p.trav?'<span class="tag">Viaggiatore</span>':'')+(p.left?'<span class="tag">uscito</span>':'')+(i===S.tx3?'<span class="tag">voto ×3</span>':'')+(i===S.tneg?'<span class="tag">voto −1</span>':'')+(p.role==='beggar'?'<span class="tag">segnalini '+(p.tokens||0)+'</span>':'')+(!p.alive?(p.ghost?'<span class="tag vote">voto</span>':'<span class="tag">voto usato</span>'):'');
 h+='<tr class="'+(p.alive?'':'dead')+'"><td>'+(i+1)+'</td><td>'+(p.alive?'':'✝ ')+nm(i)+'</td><td class="'+(p.evil?'evil':'good')+'">'+C[p.role].it+'</td><td>'+tags+'</td><td><button class="sm" data-tog="'+i+'" title="Correggi vivo/morto">'+(p.alive?'✝':'↺')+'</button></td></tr>'});
 h+='</tbody></table>';
 if(S.bluffs.length&&S.n>=7)h+='<p class="mut" style="margin-top:10px">Mostrati al Demone: '+S.bluffs.map(x=>C[x].it).join(', ')+'</p>';
@@ -570,7 +648,7 @@ $('grim').innerHTML=h;
 
 /* ---------- NARRATORE AUTOMATICO ---------- */
 function assignRoles(roles){
-S.P=roles.map((r,i)=>({name:S.names[i],role:r,evil:C[r].t==='M'||C[r].t==='D',alive:true,ghost:true,poisoned:false,prot:false,master:false,used:false,diary:[]}));
+S.P=roles.map((r,i)=>({name:S.names[i],role:r,evil:C[r].t==='M'||C[r].t==='D',alive:true,ghost:true,poisoned:false,prot:false,master:false,used:false,diary:[]}));S.order=S.P.map((p,i)=>i);
 const good=IDS.filter(x=>(C[x].t==='T'||C[x].t==='O')&&!S.picked.includes(x)&&x!==S.drunkAs&&x!=='drunk');
 const pref=['soldier','mayor','undertaker','ravenkeeper','virgin','slayer','monk','chef','empath','librarian','investigator','washerwoman','fortuneteller'].filter(x=>good.includes(x));
 S.bluffs=S.auto?shuf(good).slice(0,3):(pref.length>=3?pref:good).slice(0,3);
@@ -627,12 +705,12 @@ if(['washerwoman','librarian','investigator'].includes(id)){const t={washerwoman
 S.st.sug=suggestPair(t,a)||{none:1};
 if(id==='investigator'&&S.reg.rec){const r=S.P.findIndex(p=>p.role==='recluse');if(r>=0&&r!==a&&Math.random()<.5){const o=shuf(S.P.map((p,j)=>j).filter(j=>j!==a&&j!==r))[0];S.st.sug={role:rnd(IDS.filter(x=>C[x].t==='M')),pair:shuf([r,o])}}}
 if(bad)fakeInfo()}
-if(id==='chef'){let c=0;const n=S.P.length;for(let i=0;i<n;i++)if(evR(i)&&evR((i+1)%n))c++;S.st.num=c;if(bad)fakeInfo()}
+if(id==='chef'){S.st.num=evilPairs(evR);if(bad)fakeInfo()}
 if(id==='empath'){S.st.num=neighbours(a).filter(evR).length;if(bad)fakeInfo()}
 if(id==='fortuneteller'){const y=[+S.st.f1,+S.st.f2].some(demR);S.st.ans=y?'si':'no';if(bad)S.st.ans=y?'no':'si'}
 if(id==='ravenkeeper'||id==='undertaker'){S.st.role=undefined;if(bad)fakeInfo()}
 }
-function autoRandomPick(id,a){const L=S.P.map((p,j)=>j).filter(j=>!((id==='monk'||id==='butler')&&j===a));
+function autoRandomPick(id,a){const L=S.P.map((p,j)=>j).filter(j=>!(['monk','butler','bureaucrat','thief'].includes(id)&&j===a)&&!S.P[j].left);
 if(id==='fortuneteller'){const x=shuf(L);S.st.f1=String(x[0]);S.st.f2=String(x[1])}
 else if(id==='imp'){const t=L.filter(j=>S.P[j].alive&&j!==a);S.st.t1=String(t.length?rnd(t):a)}
 else S.st.t1=String(rnd(L));dia(a,'Non hai scelto in tempo: l\'app ha scelto a caso.')}
@@ -665,7 +743,9 @@ const H=[];
 const MUT=['act','startDay','nominate','confirmVote','cancelVote','endDay','slay','startGame','vYes','vNo'];
 document.addEventListener('click',e=>{
 if(MODE==='player'||e.target.closest('#pl'))return;
-const b=e.target.closest('[data-a],[data-tog],[data-free],[data-hseat]');if(!b)return;
+const b=e.target.closest('[data-a],[data-tog],[data-free],[data-hseat],[data-acc],[data-rej]');if(!b)return;
+if(b.dataset.acc!==undefined){const k=+b.dataset.acc,x=S.pend[k];if(x){H.push(JSON.stringify(S));acceptJoin(x.uid,x.name,x.after,$('pr'+k).value,$('pe'+k).value==='1')}render();return}
+if(b.dataset.rej!==undefined){S.pend.splice(+b.dataset.rej,1);render();return}
 if(b.dataset.hseat!==undefined){if(b.disabled)return;const i=+b.dataset.hseat;NET.claim(i,S.names[i]||'');S.hostSeat=i;save();return}
 if(b.dataset.free!==undefined){NET.freeSeat(+b.dataset.free);return}
 if(b.dataset.tog!==undefined||MUT.includes(b.dataset.a)){H.push(JSON.stringify(S));if(H.length>60)H.shift()}
@@ -685,6 +765,11 @@ else{roles=S.manual.slice(0,S.n);if(roles.some(r=>!r)||new Set(roles).size!==S.n
 assignRoles(roles);
 S.msg='';S.ss=4}
 else if(a==='startGame'){startGame();return}
+else if(a==='addTrav'){const r=$('tvR').value;if(!r){return}H.push(JSON.stringify(S));acceptJoin(null,$('tvN').value.trim()||'Viaggiatore',$('tvA').value===''?ring()[ring().length-1]:+$('tvA').value,r,$('tvE').value==='1')}
+else if(a==='leaveP'){const v=$('lvP').value;if(v==='')return;H.push(JSON.stringify(S));doLeave(+v)}
+else if(a==='exile'){if(S.st.eA===undefined||S.st.eA===''||S.st.eB===undefined||S.st.eB===''){S.msg='Scegli chi chiede l\'esilio e il Viaggiatore.'}else{H.push(JSON.stringify(S));S.st.nA=S.st.eA;S.st.nB=S.st.eB;nominate();return}}
+else if(a==='gun'){if(S.st.gB){H.push(JSON.stringify(S));gunShoot(alive().find(i=>S.P[i].role==='gunslinger'),+S.st.gB)}}
+else if(a==='give'){if(S.st.kB){H.push(JSON.stringify(S));giveToken(+S.st.kB);S.st.kB=''}}
 else if(a==='autoCreate'){S.names=S.names.slice(0,S.n);for(let i=0;i<S.n;i++)if(!S.names[i]||!S.names[i].trim())S.names[i]='Giocatore '+(i+1);S.auto=true;S.phase='lobby';S.msg=''}
 else if(a==='lobbyBack'){S.phase='setup';S.ss=1;S.msg=''}
 else if(a==='autoStart'){autoStart();return}
@@ -713,7 +798,8 @@ if(t.dataset.man!==undefined){S.manual[+t.dataset.man]=t.value;save();return}
 if(t.dataset.bluff!==undefined){S.bluffs[+t.dataset.bluff]=t.value;save();return}
 if(t.id==='herring'){S.herring=+t.value;render();return}
 if(t.id==='t1'||t.id==='f1'||t.id==='f2'){S.st.role=undefined;S.st.ans=undefined}
-if(['t1','t2','f1','f2','nA','nB','sA','sB'].includes(t.id)){S.st[t.id]=t.value;render();return}
+if(t.id==='scape'){S.st.scape=t.checked?'1':'';return}
+if(['t1','t2','f1','f2','nA','nB','sA','sB','eA','eB','gB','kB'].includes(t.id)){S.st[t.id]=t.value;render();return}
 if(t.id==='srole'){const id=S.steps[S.step],a=actors(id)[0];if(t.value==='none')S.st.sug={none:1};else{const old=S.st.sug&&!S.st.sug.none?S.st.sug.pair:shuf(S.P.map((p,i)=>i).filter(i=>i!==a)).slice(0,2);S.st.sug={role:t.value,pair:old}}render();return}
 if(t.id==='sp1'||t.id==='sp2'){const k=t.id==='sp1'?0:1,p=S.st.sug.pair,v=+t.value;if(p[1-k]===v)p[1-k]=p[k];p[k]=v;render();return}
 if(t.id==='num'){S.st.num=+t.value;render();return}
@@ -750,7 +836,7 @@ render();
 }
 
 /* ---------- GIOCATORE ---------- */
-let PUB=null,INB=null,PTAB='gioco',SEL=[],SENT='',MYNAME='',PL_T0=0,PL_K='';
+let JOINSENT=false,LEAVEASK=false,PUB=null,INB=null,PTAB='gioco',SEL=[],SENT='',MYNAME='',PL_T0=0,PL_K='';
 function startPlayer(){document.body.classList.add('pmode');try{MYNAME=localStorage.getItem('botc-name')||''}catch(e){}
 NET.onPub(v=>{PUB=v;pRender()});NET.onInbox(v=>{INB=v;pRender()});pRender();
 $('pl').addEventListener('click',pClick);}
@@ -758,6 +844,7 @@ const pn=i=>esc(PUB&&PUB.seats[i]?PUB.seats[i].name:'?');
 function pRender(){
 const el=$('pl');if(!PUB){el.innerHTML='<div class="pwrap"><h2>Blood on the Clocktower</h2><p class="mut">Mi collego alla partita…</p><p class="mut">Se resta così, chiedi al Narratore di aprire la sua schermata.</p></div>';return}
 const me=INB?INB.seat:-1;
+if(me<0&&PUB.phase!=='setup'&&PUB.phase!=='lobby'&&PUB.phase!=='end'){let h='<div class="pwrap"><h2>Partita in corso</h2><p>Puoi entrare come <b>Viaggiatore</b>: un personaggio speciale per chi arriva a partita iniziata.</p><label>Il tuo nome<input type="text" id="myname" value="'+esc(MYNAME)+'" placeholder="Nome"></label><label>Ti siedi dopo<select id="jAfter">'+(PUB.order||PUB.seats.map((s,i)=>i)).map(i=>'<option value="'+i+'">'+esc(PUB.seats[i].name)+'</option>').join('')+'</select></label><p class="row" style="margin-top:10px"><button class="pri" data-a="joinT">'+(JOINSENT?'Richiesta inviata…':'Entra come Viaggiatore')+'</button></p>'+(JOINSENT?'<p class="mut">'+(PUB.auto?'Entrerai tra un attimo.':'Aspetta che il Narratore ti accetti.')+'</p>':'')+'</div>';el.innerHTML=h;return}
 if(me<0){let h='<div class="pwrap"><h2>Chi sei?</h2><p class="mut">Tocca il tuo posto al tavolo. Il n. 1 è il primo alla sinistra del Narratore, poi in senso orario.</p><label>Il tuo nome (facoltativo)<input type="text" id="myname" value="'+esc(MYNAME)+'" placeholder="Nome"></label>';
 PUB.seats.forEach((s,i)=>{h+='<button class="seatbtn" data-seat="'+i+'"'+(s.claimed?' disabled':'')+'><span>'+(i+1)+'. '+esc(s.name)+'</span><span class="mut">'+(s.claimed?'occupato':'')+'</span></button>'});
 el.innerHTML=h+'</div>';return}
@@ -767,9 +854,13 @@ el.innerHTML=h+'</div>';tick();
 }
 function pRole(){if(!INB||INB.wait||!INB.role)return'<p class="mut">Il Narratore non ha ancora assegnato i personaggi.</p>';
 let h='<div class="rolecard"><p class="mut" style="margin:0">Sei</p><h2 class="'+(INB.evil?'evil':'good')+'">'+esc(INB.it)+'</h2><p class="mut">'+esc(INB.en)+' · '+(INB.evil?'squadra malvagia':'squadra buona')+'</p><p class="big">'+esc(INB.ab)+'</p></div>';
+if(INB.trav)h+='<p class="mut" style="text-align:center">Sei un Viaggiatore: il tuo personaggio è pubblico, la tua squadra no.'+(INB.role==='beggar'?' Segnalini voto: '+INB.tokens+'.':'')+'</p>';
 h+='<h3 style="margin-top:18px">Tutti i personaggi di Trouble Brewing</h3>';
 for(const t of['T','O','M','D']){h+='<h3 class="'+(t==='M'||t==='D'?'evil':'good')+'" style="font-size:17px;margin-top:12px">'+TYPE[t]+'</h3>';IDS.filter(x=>C[x].t===t).forEach(x=>{h+='<p style="margin:4px 0"><b>'+C[x].it+'</b> <span class="mut">'+C[x].en+'</span><br><span style="font-size:15px">'+esc(C[x].ab)+'</span></p>'})}
-return h+'<p class="mut">* = non la prima notte.</p>'}
+h+='<h3 class="mut" style="font-size:17px;margin-top:12px">Viaggiatori</h3>';TRVIDS.filter(x=>C[x].auto).forEach(x=>{h+='<p style="margin:4px 0"><b>'+C[x].it+'</b> <span class="mut">'+C[x].en+'</span><br><span style="font-size:15px">'+esc(C[x].ab)+'</span></p>'});
+h+='<p class="mut">* = non la prima notte.</p>';
+if(PUB&&PUB.phase!=='end'&&!INB.left)h+='<p class="row" style="margin-top:20px"><button data-a="leave">'+(LEAVEASK?'Tocca di nuovo per confermare l\'uscita':'Devo lasciare la partita')+'</button></p>';
+return h}
 function pDiary(){let h='<h3>Le tue informazioni</h3>';const d=INB&&INB.diary||[];
 h+=d.length?'<ul class="diary">'+d.map(x=>'<li><b>'+esc(x.t)+':</b> '+esc(x.x)+'</li>').join('')+'</ul>':'<p class="mut">Ancora niente.</p>';
 h+='<h3 style="margin-top:18px">Votazioni</h3>';const v=PUB.votes||[];
@@ -778,7 +869,7 @@ let day=null;v.forEach(x=>{if(x.day!==day){day=x.day;h+='<h3 style="font-size:17
 h+='<p style="margin:4px 0">'+pn(x.a)+' nomina '+pn(x.b)+': '+(x.virgin?'era la Vergine, '+pn(x.a)+' giustiziato subito.':x.c+' voti su '+x.thr+' necessari ('+esc(x.res)+').<br><span class="mut">Hanno alzato la mano: '+(x.yes.length?x.yes.map(pn).join(', '):'nessuno')+'</span>')+'</p>'});
 return h}
 function pGame(me){const P=PUB,ph=P.phase;let h='';
-const seatsList=()=>'<div class="vlist" style="margin-top:8px">'+P.seats.map((s,i)=>'<div class="vote"><span style="flex:1">'+(i+1)+'. '+esc(s.name)+(i===me?' <span class="mut">(tu)</span>':'')+'</span>'+(s.alive?'':'<span class="mut">morto'+(s.ghost?' · voto fantasma':'')+'</span>')+'</div>').join('')+'</div>';
+const seatsList=()=>'<div class="vlist" style="margin-top:8px">'+(P.order||P.seats.map((s,i)=>i)).map(i=>{const s=P.seats[i];return'<div class="vote"><span style="flex:1">'+esc(s.name)+(i===me?' <span class="mut">(tu)</span>':'')+(s.tr?' <span class="tag">Viaggiatore: '+esc(s.tr)+'</span>':'')+'</span>'+(s.left?'<span class="mut">uscito</span>':s.alive?'':'<span class="mut">morto'+(s.ghost?' · voto fantasma':'')+'</span>')+'</div>'}).join('')+'</div>';
 if(ph==='lobby'){return'<h2>In attesa</h2><p>La partita sta per iniziare: aspetta che tutti si colleghino.</p>'+seatsList()}
 if(ph==='setup'){return'<h2>In attesa</h2><p>Il Narratore sta preparando la partita. Quando avrà assegnato i personaggi, lo vedrai in <b>Personaggio</b>.</p>'}
 if(ph==='end'){h+='<div class="win '+(P.winner==='good'?'good':'evil')+'">Vincono i '+(P.winner==='good'?'buoni':'malvagi')+'</div><p style="text-align:center">'+esc(P.why)+'</p><h3>Chi era chi</h3>';
@@ -804,14 +895,19 @@ if(P.ann)h+='<div class="note">'+esc(P.ann)+'</div>';
 if(P.auto){const al=P.seats.filter(x=>x.alive).length,rd=P.ready.length,im=P.ready.includes(me);h+='<p class="row" style="margin:6px 0"><span class="mut">Pronti a finire il giorno: '+rd+' / '+al+'</span>'+(P.seats[me].alive?'<button class="sm'+(im?' pri':'')+'" data-a="ready">'+(im?'Pronto ✓ (annulla)':'Finiamo il giorno')+'</button>':'')+'</p>'}
 h+='<div class="say">Sul patibolo: '+(P.block!==null&&P.block!==undefined?'<b>'+pn(P.block)+'</b> con '+P.top+' voti':'nessuno')+' · servono '+P.thr+' voti</div>';
 const v=P.vote;
-if(v){const cur=v.order[v.turn];h+='<h3>Votazione su '+pn(v.nominee)+'</h3><p class="mut">Ha nominato '+pn(v.nominator)+'. Si vota in senso orario.</p><p><span class="tot">'+v.yes.length+' / '+P.thr+'</span></p><div class="vlist">';
+if(v){const cur=v.order[v.turn];h+='<h3>'+(v.ex?'Esilio di ':'Votazione su ')+pn(v.nominee)+'</h3><p class="mut">Ha nominato '+pn(v.nominator)+'. Si vota in senso orario.</p><p><span class="tot">'+(v.tot!==undefined?v.tot:v.yes.length)+' / '+(v.thr||P.thr)+'</span>'+(v.ex?' <span class="tag">esilio: votano tutti</span>':'')+'</p><div class="vlist">';
 v.order.forEach((i,k)=>{const st=v.yes.includes(i)?'<span class="v-yes">alza la mano</span>':v.no.includes(i)?'<span class="v-no">non vota</span>':k<v.turn?'<span class="v-no">non può votare</span>':k===v.turn?'<b>sta votando…</b>':'';
 h+='<div class="vote'+(k===v.turn?' turn':'')+'"><span style="flex:1">'+pn(i)+(i===me?' (tu)':'')+'</span>'+st+'</div>'});h+='</div>';
 if(cur!==undefined&&v.dl)h+='<p class="mut">Tempo per votare: <b id="vleft">5 s</b>. Se non rispondi, il voto è no.</p>';
-if(cur===me){const s=P.seats[me];h+='<div class="newinfo"><b>Tocca a te.</b> '+(s.alive?'':'Sei morto: se alzi la mano usi il tuo unico voto fantasma.')+'</div><p class="row"><button class="pri" data-vote="1">Alzo la mano</button><button data-vote="0">Non voto</button></p>'}
+if(cur===me){const s=P.seats[me];h+='<div class="newinfo"><b>Tocca a te.</b> '+(v.ex||s.alive?'':'Sei morto: se alzi la mano usi il tuo unico voto fantasma.')+'</div><p class="row"><button class="pri" data-vote="1">Alzo la mano</button><button data-vote="0">Non voto</button></p>'}
 return h}
 const s=P.seats[me];
-if(s.alive&&!P.noms.includes(me)){const can=P.seats.map((x,i)=>i).filter(i=>!P.nomd.includes(i));
+if(INB&&INB.left)return h+'<p class="mut">Hai lasciato la partita.</p>'+seatsList();
+const trs=P.seats.map((x,i)=>i).filter(i=>P.seats[i].tr&&P.seats[i].alive&&!P.seats[i].left&&!(P.exd||[]).includes(i));
+if(trs.length)h+='<h3>Esilia un Viaggiatore</h3><p class="mut">Può chiederlo chiunque, anche i morti. Votano tutti.</p><select id="exSel"><option value="">— quale Viaggiatore? —</option>'+trs.map(i=>'<option value="'+i+'">'+pn(i)+'</option>').join('')+'</select><p class="row"><button data-a="sendExile">Chiedi l\'esilio</button></p>';
+if(INB&&INB.canGun&&INB.canGun.length)h+='<h3>Pistolero</h3><p class="mut">Puoi sparare a uno di quelli che hanno votato: muore.</p><select id="gunSel"><option value="">— bersaglio —</option>'+INB.canGun.map(i=>'<option value="'+i+'">'+pn(i)+'</option>').join('')+'</select><p class="row"><button data-a="sendGun">Spara</button></p>';
+if(INB&&INB.canGive)h+='<p class="row"><button data-a="sendGive">Dai il tuo voto al Mendicante</button></p>';
+if(s.alive&&!P.noms.includes(me)){const can=P.seats.map((x,i)=>i).filter(i=>!P.nomd.includes(i)&&!P.seats[i].tr&&!P.seats[i].left);
 h+='<h3>Nomina qualcuno</h3><p class="mut">Puoi nominare una volta al giorno. Ognuno può essere nominato una volta al giorno.</p><select id="nomSel"><option value="">— chi nomini? —</option>'+can.map(i=>'<option value="'+i+'">'+(i+1)+'. '+pn(i)+'</option>').join('')+'</select><p class="row"><button class="pri" data-a="sendNom">Nomina</button></p>'}
 else if(!s.alive)h+='<p class="mut">Sei morto: non puoi nominare, ma puoi parlare e hai '+(s.ghost?'ancora il tuo voto fantasma.':'già usato il tuo voto fantasma.')+'</p>';
 else h+='<p class="mut">Oggi hai già nominato.</p>';
@@ -825,6 +921,11 @@ if(b.dataset.pick!==undefined){const i=+b.dataset.pick,n=INB.prompt.n;SEL=SEL.in
 if(b.dataset.a==='sendPick'){const pr=INB.prompt;if(SEL.length!==pr.n)return;NET.act({type:'pick',k:pr.k,picks:SEL});SENT=pr.k;SEL=[];pRender();return}
 if(b.dataset.vote!==undefined){NET.act({type:'vote',yes:b.dataset.vote==='1'});b.parentNode.innerHTML='<span class="mut">Voto inviato…</span>';return}
 if(b.dataset.a==='hostNew'&&MODE==='narr'){const keep=S.names.slice(),n=S.n;S=fresh();S.names=keep;S.n=n;S.auto=true;S.phase='lobby';NET.clearActs();document.body.classList.remove('pmode');render();return}
+if(b.dataset.a==='joinT'){if(JOINSENT)return;const nmv=($('myname').value||'').trim()||'Viaggiatore';MYNAME=nmv;try{localStorage.setItem('botc-name',nmv)}catch(x){}NET.act({type:'joinT',name:nmv,after:+$('jAfter').value});JOINSENT=true;pRender();return}
+if(b.dataset.a==='leave'){if(!LEAVEASK){LEAVEASK=true;pRender();return}NET.act({type:'leave'});LEAVEASK=false;b.textContent='Uscita inviata';return}
+if(b.dataset.a==='sendGun'){const v=$('gunSel').value;if(v==='')return;NET.act({type:'gun',target:+v});b.disabled=true;b.textContent='Inviato…';return}
+if(b.dataset.a==='sendGive'){NET.act({type:'give'});b.disabled=true;b.textContent='Inviato…';return}
+if(b.dataset.a==='sendExile'){const v=$('exSel').value;if(v==='')return;NET.act({type:'exile',target:+v});b.disabled=true;b.textContent='Inviata…';return}
 if(b.dataset.a==='ready'){NET.act({type:'ready'});b.textContent='…';return}
 if(b.dataset.a==='sendNom'){const v=$('nomSel').value;if(v==='')return;NET.act({type:'nom',target:+v});b.textContent='Inviata…';b.disabled=true;return}
 if(b.dataset.a==='sendSlay'){const v=$('slaySel').value;if(v==='')return;NET.act({type:'slay',target:+v});b.textContent='Inviato…';b.disabled=true;return}
